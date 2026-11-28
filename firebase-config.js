@@ -17,5 +17,6 @@ if (!firebase.apps.length) {
   firebase.initializeApp(firebaseConfig);
 }
 
-const database = firebase.database();
-const expenseRef = database.ref("expenseTracker");
+// Expose these instances on window so every classic script can access them.
+window.database = firebase.database();
+window.expenseRef = window.database.ref("expenseTracker");

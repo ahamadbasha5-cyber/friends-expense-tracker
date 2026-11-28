@@ -2,6 +2,10 @@
 (() => {
   "use strict";
 
+  // Read Firebase instances exposed by firebase-config.js.
+  const database = window.database;
+  const expenseRef = window.expenseRef;
+
   const $ = (selector) => document.querySelector(selector);
   const $$ = (selector) => [...document.querySelectorAll(selector)];
   const COLORS = ["#7567e8", "#f28b72", "#43b99b", "#5a9ee6", "#e5b64d", "#d77ac4", "#7d9a65", "#e17d9b"];
@@ -22,7 +26,7 @@
   }
 
   function initFirebase() {
-    if (!window.firebase || !window.database) {
+    if (!window.firebase || !database || !expenseRef) {
       setSync(false, "SDK not loaded");
       $("#loadingOverlay").classList.add("hidden");
       toast("Firebase SDK could not load. Check your internet connection.");
