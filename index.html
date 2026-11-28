@@ -1,12 +1,5 @@
 <!DOCTYPE html>
 <html lang="en">
-
-<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-database-compat.js"></script>
-
-<script src="firebase-config.js"></script>
-<script src="script.js"></script>
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -38,7 +31,7 @@
       <div class="sidebar-bottom">
         <div class="sync-card">
           <span class="sync-dot" id="syncDot"></span>
-          <div><strong id="syncText">Connecting…</strong><small>Firebase database</small></div>
+          <div><strong id="syncText">Connecting…</strong><small>Cloud Firestore</small></div>
         </div>
         <div class="profile-mini"><div class="profile-avatar">CS</div><div><strong>CircleSplit</strong><small>Shared expenses</small></div></div>
       </div>
@@ -112,9 +105,9 @@
   <div class="toast" id="toast" role="status"></div>
   <div class="loading-overlay" id="loadingOverlay"><div class="loader"></div><span>Getting your circle ready…</span></div>
 
-  <!-- Firebase Compat SDK (not modular) -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
+  <!-- Firebase Cloud Firestore Compat SDK (not modular) -->
+  <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="firebase-config.js"></script>
   <script src="script.js"></script>

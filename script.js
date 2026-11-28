@@ -2,9 +2,12 @@
 (() => {
   "use strict";
 
-  // Read Firebase instances exposed by firebase-config.js.
-  const database = window.database;
-  const expenseRef = window.expenseRef;
+  // Cloud Firestore instance exposed by firebase-config.js.
+  const db = window.db;
+  let unsubscribeFriends = null;
+  let unsubscribeExpenses = null;
+  let friendsLoaded = false;
+  let expensesLoaded = false;
 
   const $ = (selector) => document.querySelector(selector);
   const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -26,31 +29,45 @@
   }
 
   function initFirebase() {
-    if (!window.firebase || !database || !expenseRef) {
-      setSync(false, "SDK not loaded");
+    if (!window.firebase || !db) {
+      setSync(false, "Firestore SDK not loaded");
       $("#loadingOverlay").classList.add("hidden");
-      toast("Firebase SDK could not load. Check your internet connection.");
+      toast("Firestore SDK could not load. Check your internet connection and script order.");
       return;
     }
-    if (!firebaseConfig.databaseURL || firebaseConfig.databaseURL.includes("PASTE_YOUR")) {
-      setSync(false, "Add database URL");
-      $("#loadingOverlay").classList.add("hidden");
-      toast("Add your Realtime Database URL in firebase-config.js.");
-      return;
-    }
-    database.ref(".info/connected").on("value", snap => setSync(snap.val() === true, snap.val() === true ? "Connected" : "Offline"));
-    expenseRef.on("value", snapshot => {
-      const data = snapshot.val() || {};
-      state.friends = data.friends || {};
-      state.expenses = data.expenses || {};
-      state.ready = true;
-      $("#loadingOverlay").classList.add("hidden");
-      renderAll();
-    }, error => {
-      $("#loadingOverlay").classList.add("hidden");
-      toast(`Firebase error: ${error.message}`);
-      console.error(error);
-    });
+
+    setSync(false, "Connecting…");
+    const handleLoad = () => {
+      if (friendsLoaded && expensesLoaded) {
+        state.ready = true;
+        $("#loadingOverlay").classList.add("hidden");
+        setSync(true, "Firestore connected");
+        renderAll();
+      }
+    };
+
+    unsubscribeFriends = db.collection("friends").onSnapshot(snapshot => {
+      state.friends = {};
+      snapshot.forEach(doc => { state.friends[doc.id] = doc.data(); });
+      friendsLoaded = true;
+      handleLoad();
+      if (state.ready) renderAll();
+    }, error => handleFirestoreError(error));
+
+    unsubscribeExpenses = db.collection("expenses").onSnapshot(snapshot => {
+      state.expenses = {};
+      snapshot.forEach(doc => { state.expenses[doc.id] = doc.data(); });
+      expensesLoaded = true;
+      handleLoad();
+      if (state.ready) renderAll();
+    }, error => handleFirestoreError(error));
+  }
+
+  function handleFirestoreError(error) {
+    $("#loadingOverlay").classList.add("hidden");
+    setSync(false, "Firestore error");
+    toast(`Firestore error: ${error.message}`);
+    console.error("Firestore error:", error);
   }
 
   function renderAll() {
@@ -216,7 +233,7 @@
     const name = prompt("What is your friend's name?");
     if (!name || !name.trim()) return;
     const color = COLORS[friendEntries().length % COLORS.length];
-    try { await expenseRef.child("friends").push({name:name.trim().slice(0,40),color,createdAt:Date.now()}); toast("Friend added to your circle!"); }
+    try { await db.collection("friends").add({name:name.trim().slice(0,40),color,createdAt:firebase.firestore.FieldValue.serverTimestamp()}); toast("Friend added to your circle!"); }
     catch(e) { toast(`Could not add friend: ${e.message}`); }
   }
   async function editFriend(id) {
@@ -225,7 +242,7 @@
     const color = prompt("Enter a color hex code (example #7567e8):", friend.color || COLORS[0]);
     if (color === null) return;
     const safeColor = /^#[0-9a-fA-F]{6}$/.test(color) ? color : friend.color || COLORS[0];
-    try { await expenseRef.child("friends").child(id).update({name:name.trim().slice(0,40),color:safeColor}); toast("Friend updated."); }
+    try { await db.collection("friends").doc(id).update({name:name.trim().slice(0,40),color:safeColor}); toast("Friend updated."); }
     catch(e) { toast(`Could not update friend: ${e.message}`); }
   }
 
@@ -281,14 +298,14 @@
     const payload = { description:$("#expenseDescription").value.trim(), amount:round2(amount), paidBy:$("#paidBy").value, date:$("#expenseDate").value, category:$("#expenseCategory").value, splitType, shares, updatedAt:Date.now() };
     if (!payload.description || !payload.date || !payload.paidBy) { toast("Complete all required fields."); return; }
     try {
-      if (id) await expenseRef.child("expenses").child(id).update(payload);
-      else { payload.createdAt = Date.now(); await expenseRef.child("expenses").push(payload); }
+      if (id) await db.collection("expenses").doc(id).update(payload);
+      else { payload.createdAt = firebase.firestore.FieldValue.serverTimestamp(); await db.collection("expenses").add(payload); }
       closeModal(); toast(id ? "Expense updated." : "Expense added to the group!");
     } catch(e) { toast(`Could not save expense: ${e.message}`); }
   }
   async function deleteExpense(id) {
     if (!confirm("Delete this expense? This will recalculate everyone's balances.")) return;
-    try { await expenseRef.child("expenses").child(id).remove(); toast("Expense deleted."); }
+    try { await db.collection("expenses").doc(id).delete(); toast("Expense deleted."); }
     catch(e) { toast(`Could not delete expense: ${e.message}`); }
   }
   function round2(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
@@ -330,4 +347,8 @@
 
   bindEvents();
   initFirebase();
+  window.addEventListener("beforeunload", () => {
+    if (unsubscribeFriends) unsubscribeFriends();
+    if (unsubscribeExpenses) unsubscribeExpenses();
+  });
 })();

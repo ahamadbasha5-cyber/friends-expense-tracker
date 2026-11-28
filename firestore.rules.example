@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Secure-by-default. Add Firebase Authentication and group membership
+    // checks before enabling client access in a shared/public deployment.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
