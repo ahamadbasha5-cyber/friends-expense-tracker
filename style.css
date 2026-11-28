@@ -287,6 +287,30 @@ input:focus, select:focus { border-color: var(--plum); }
 
 :focus-visible { outline: 3px solid var(--plum); outline-offset: 2px; }
 
+/* Danger zone */
+.danger {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-color: #f7c6dd;
+}
+.danger h2 { margin-bottom: 4px; }
+.danger p { color: var(--muted); font-size: 0.9rem; }
+.btn-danger {
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 12px;
+  background: #c2185b;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s, opacity 0.2s;
+}
+.btn-danger:hover { transform: translateY(-1px); }
+.btn-danger:disabled { opacity: 0.6; cursor: wait; }
+
 /* Responsive */
 @media (max-width: 1000px) {
   .layout { grid-template-columns: 1fr; }
