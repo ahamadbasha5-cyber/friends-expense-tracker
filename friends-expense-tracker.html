@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Friends Expense Tracker</title>
+
+  <!-- Firebase compat SDK -->
+  <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
+  <!-- Chart.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #6c5ce7;
+      --secondary: #fd79a8;
+      --accent: #00b894;
+      --warning: #fdcb6e;
+      --danger: #ff6b6b;
+      --text: #2d3436;
+      --muted: #636e72;
+      --card: rgba(255, 255, 255, 0.95);
+      --radius: 18px;
+      --shadow: 0 10px 30px rgba(45, 52, 54, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 10% 10%, #ffeaa7 0, transparent 35%),
+        radial-gradient(circle at 90% 20%, #81ecec 0, transparent 35%),
+        radial-gradient(circle at 50% 100%, #fab1a0 0, transparent 40%),
+        linear-gradient(135deg, #a29bfe 0%, #6c5ce7 45%, #fd79a8 100%);
+      background-attachment: fixed;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ---------- Top bar ---------- */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 24px;
+      color: #fff;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      font-size: 2rem;
+      background: rgba(255,255,255,0.2);
+      width: 56px; height: 56px;
+      display: grid; place-items: center;
+      border-radius: 16px;
+      backdrop-filter: blur(6px);
+    }
+    .brand h1 { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.02em; }
+    .brand p { opacity: 0.9; font-size: 0.95rem; }
+    .topbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* ---------- Layout ---------- */
+    main { padding: 0 20px 40px; max-width: 1280px; margin: 0 auto; }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(300px, 1fr) minmax(0, 1.5fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .topbar { padding: 14px 16px; }
+      main { padding: 0 12px 30px; }
+    }
+
+    /* ---------- Cards ---------- */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      backdrop-filter: blur(8px);
+    }
+    .card h2 {
+      font-size: 1.1rem;
+      margin-bottom: 14px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .badge {
+      background: var(--primary); color: #fff;
+      font-size: 0.75rem; padding: 2px 9px; border-radius: 999px;
+    }
+    .empty { color: var(--muted); font-size: 0.92rem; padding: 14px 4px; text-align: center; }
+
+    /* ---------- Setup screen ---------- */
+    .setup {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      max-width: 880px;
+      margin: 30px auto;
+    }
+    .setup-card h2 { font-size: 1.3rem; }
+    .setup-card p { color: var(--muted); margin: 6px 0 14px; font-size: 0.95rem; }
+
+    /* ---------- Forms ---------- */
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .row > * { flex: 1 1 140px; min-width: 0; }
+    .field { display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+
+    input, select {
+      width: 100%;
+      padding: 11px 13px;
+      border: 2px solid #dfe6e9;
+      border-radius: 12px;
+      font: inherit;
+      color: var(--text);
+      background: #fff;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(108, 92, 231, 0.15);
+    }
+
+    fieldset {
+      border: 2px dashed #dfe6e9;
+      border-radius: 14px;
+      padding: 12px;
+    }
+    legend { font-size: 0.85rem; font-weight: 600; color: var(--muted); padding: 0 6px; }
+    .checks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .checks label {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #f5f6fa; padding: 6px 12px; border-radius: 999px;
+      cursor: pointer; font-size: 0.9rem; user-select: none;
+    }
+    .checks input { width: auto; accent-color: var(--primary); }
+    .mini-actions { display: flex; gap: 8px; margin-top: 8px; }
+    .mini-actions button {
+      background: none; border: none; color: var(--primary);
+      font-weight: 600; cursor: pointer; font-size: 0.85rem;
+    }
+
+    .btn {
+      border: none; cursor: pointer;
+      padding: 11px 18px; border-radius: 12px;
+      font: inherit; font-weight: 700; color: #fff;
+      transition: transform .15s, box-shadow .15s, opacity .15s;
+      white-space: nowrap;
+    }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(0,0,0,0.15); }
+    .btn:active { transform: translateY(0); }
+    .btn.primary { background: linear-gradient(135deg, var(--primary), #a29bfe); }
+    .btn.secondary { background: linear-gradient(135deg, var(--accent), #55efc4); }
+    .ghost-btn, .chip-btn {
+      background: rgba(255,255,255,0.22);
+      color: #fff; border: 1px solid rgba(255,255,255,0.4);
+      padding: 9px 14px; border-radius: 12px;
+      font: inherit; font-weight: 600; cursor: pointer;
+      backdrop-filter: blur(6px);
+    }
+    .ghost-btn:hover, .chip-btn:hover { background: rgba(255,255,255,0.35); }
+
+    /* ---------- Friends chips ---------- */
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: #fff; border: 2px solid var(--c, #ddd);
+      padding: 6px 6px 6px 10px; border-radius: 999px;
+      font-weight: 600; font-size: 0.9rem;
+      animation: pop .25s ease;
+    }
+    .chip i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+    .chip button {
+      background: #f1f2f6; border: none; width: 24px; height: 24px;
+      border-radius: 50%; cursor: pointer; font-size: 1rem; line-height: 1;
+      color: var(--muted);
+    }
+    .chip button:hover { background: var(--danger); color: #fff; }
+    @keyframes pop { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+    /* ---------- Overview stats ---------- */
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .stat {
+      border-radius: 14px; padding: 14px 10px; text-align: center; color: #fff;
+    }
+    .stat:nth-child(1) { background: linear-gradient(135deg, #fd79a8, #e84393); }
+    .stat:nth-child(2) { background: linear-gradient(135deg, #00b894, #55efc4); }
+    .stat:nth-child(3) { background: linear-gradient(135deg, #fdcb6e, #e17055); }
+    .stat strong { display: block; font-size: 1.1rem; word-break: break-word; }
+    .stat span { font-size: 0.78rem; opacity: 0.95; }
+    @media (max-width: 480px) { .stats { grid-template-columns: 1fr; } }
+
+    /* ---------- Balances ---------- */
+    .bal-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 0; border-bottom: 1px solid #eef0f3;
+    }
+    .bal-row:last-child { border-bottom: none; }
+    .avatar {
+      width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+      display: grid; place-items: center; color: #fff; font-weight: 800;
+    }
+    .bal-name { flex: 1; font-weight: 700; min-width: 0; }
+    .bal-name small, .net small {
+      display: block; font-weight: 500; color: var(--muted); font-size: 0.8rem;
+    }
+    .net { font-weight: 800; text-align: right; font-size: 1rem; }
+    .net.pos { color: var(--accent); }
+    .net.neg { color: var(--danger); }
+
+    .settle {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      background: linear-gradient(135deg, #ffeaa7 0%, #fff 100%);
+      border-radius: 14px; padding: 12px; margin-bottom: 10px;
+      font-weight: 600;
+    }
+    .settle .arrow { color: var(--primary); font-size: 1.2rem; }
+    .settle .amt { margin-left: auto; font-weight: 800; color: var(--danger); }
+
+    /* ---------- Expenses list ---------- */
+    .exp-list { display: flex; flex-direction: column; gap: 10px; max-height: 520px; overflow-y: auto; padding-right: 4px; }
+    .exp {
+      display: flex; align-items: center; gap: 12px;
+      background: #fff; border-radius: 14px; padding: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      border-left: 5px solid var(--primary);
+    }
+    .exp-icon {
+      font-size: 1.4rem; width: 44px; height: 44px; border-radius: 12px;
+      background: #f5f6fa; display: grid; place-items: center; flex-shrink: 0;
+    }
+    .exp-info { flex: 1; min-width: 0; }
+    .exp-info strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .exp-info small { color: var(--muted); font-size: 0.8rem; }
+    .exp-amt { font-weight: 800; white-space: nowrap; }
+    .del-btn {
+      background: none; border: none; cursor: pointer;
+      font-size: 1.1rem; opacity: .5; padding: 4px;
+    }
+    .del-btn:hover { opacity: 1; }
+
+    /* ---------- Charts ---------- */
+    .charts { display: grid; gap: 20px; }
+    .chart-box { position: relative; height: 260px; width: 100%; }
+    .chart-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 8px; color: var(--muted); }
+
+    /* ---------- Toast ---------- */
+    .toast {
+      position: fixed; left: 50%; bottom: 24px;
+      transform: translate(-50%, 140%);
+      background: var(--text); color: #fff;
+      padding: 12px 20px; border-radius: 12px;
+      box-shadow: var(--shadow);
+      transition: transform .3s ease;
+      z-index: 100; max-width: 90vw; text-align: center;
+    }
+    .toast.show { transform: translate(-50%, 0); }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">💸</div>
+      <div>
+        <h1>Friends Expense Tracker</h1>
+        <p id="groupTitle">Create or join a group to begin</p>
+      </div>
+    </div>
+    <div id="groupActions" class="topbar-actions hidden">
+      <button class="chip-btn" id="copyCodeBtn" title="Copy group code">Code: <strong id="groupCode"></strong> 📋</button>
+      <button class="ghost-btn" id="switchBtn">↩ Switch group</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ SETUP SCREEN ============ -->
+    <section id="setupScreen" class="setup">
+      <div class="card setup-card">
+        <h2>🎉 Start a new group</h2>
+        <p>Create a trip or hangout group. You'll get a code to share with your friends.</p>
+        <form id="createForm" class="stack">
+          <input id="newGroupName" placeholder="e.g. Goa Trip 2026" maxlength="40" required />
+          <button class="btn primary" type="submit">Create group</button>
+        </form>
+      </div>
+      <div class="card setup-card">
+        <h2>🔑 Join with a code</h2>
+        <p>Already have a group? Enter the 6-character code your friend shared.</p>
+        <form id="joinForm" class="stack">
+          <input id="joinCode" placeholder="e.g. K7P2QD" maxlength="6" required style="text-transform:uppercase" />
+          <button class="btn secondary" type="submit">Join group</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============ APP SCREEN ============ -->
+    <section id="appScreen" class="hidden">
+      <div class="layout">
+
+        <!-- LEFT COLUMN: friends + add expense -->
+        <div class="col">
+          <div class="card">
+            <h2>👥 Friends <span class="badge" id="memberCount">0</span></h2>
+            <form id="addMemberForm" class="row">
+              <input id="memberName" placeholder="Add a friend's name" maxlength="30" required />
+              <button class="btn primary" type="submit">Add</button>
+            </form>
+            <div id="memberList" class="chips"></div>
+          </div>
+
+          <div class="card">
+            <h2>🧾 Add expense</h2>
+            <form id="expenseForm" class="stack">
+              <input id="expTitle" placeholder="What was it for? (e.g. Dinner)" maxlength="60" required />
+              <div class="row">
+                <input id="expAmount" type="number" step="0.01" min="0.01" placeholder="Amount" required />
+                <select id="expCategory"></select>
+              </div>
+              <div class="row">
+                <label class="field">Paid by
+                  <select id="expPaidBy" required></select>
+                </label>
+                <label class="field">Date
+                  <input id="expDate" type="date" required />
+                </label>
+              </div>
+              <fieldset>
+                <legend>Split equally between</legend>
+                <div id="participants" class="checks"></div>
+                <div class="mini-actions">
+                  <button type="button" id="selectAll">Select all</button>
+                  <button type="button" id="selectNone">Clear</button>
+                </div>
+              </fieldset>
+              <button class="btn primary" type="submit">Save expense</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: analytics -->
+        <div class="col">
+          <div class="card">
+            <h2>📊 Overview</h2>
+            <div class="stats">
+              <div class="stat"><strong id="statTotal">₹0</strong><span>Total spent</span></div>
+              <div class="stat"><strong id="statCount">0</strong><span>Expenses</span></div>
+              <div class="stat"><strong id="statAvg">₹0</strong><span>Per person</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>⚖️ Balances</h2>
+            <div id="balances"></div>
+          </div>
+
+          <div class="card">
+            <h2>🔁 Who owes whom</h2>
+            <div id="settlements"></div>
+          </div>
+
+          <div class="card">
+            <h2>📈 Insights</h2>
+            <div id="chartsEmpty" class="empty">Add some expenses to see charts.</div>
+            <div id="chartsWrap" class="charts hidden">
+              <div>
+                <div class="chart-title">Spending by category</div>
+                <div class="chart-box"><canvas id="catChart"></canvas></div>
+              </div>
+              <div>
+                <div class="chart-title">Paid vs share per person</div>
+                <div class="chart-box"><canvas id="personChart"></canvas></div>
+              </div>
+              <div>
+                <div class="chart-title">Cumulative spending over time</div>
+                <div class="chart-box"><canvas id="timeChart"></canvas></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>🗂️ Expenses</h2>
+            <div id="expenseList" class="exp-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // ================= FIREBASE CONFIG (compat SDK) =================
+    const firebaseConfig = {
+      apiKey: "AIzaSyDMBXKx5EcnQYwPgzBI7IN_mW0btgY1E9E",
+      authDomain: "tripexpenses-b078d.firebaseapp.com",
+      projectId: "tripexpenses-b078d",
+      storageBucket: "tripexpenses-b078d.firebasestorage.app",
+      messagingSenderId: "886639149059",
+      appId: "1:886639149059:web:6641fe48ed5dc3c3628e36"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const FieldValue = firebase.firestore.FieldValue;
+
+    // ================= CONSTANTS =================
+    const CURRENCY = "INR";          // change to "USD", "EUR", etc.
+    const LOCALE = "en-IN";
+    const COLORS = ["#ff6b6b", "#4ecdc4", "#ffd93d", "#6c5ce7", "#fd79a8",
+                    "#00b894", "#fdcb6e", "#0984e3", "#e17055", "#a29bfe"];
+    const CATEGORIES = {
+      Food: "🍔", Travel: "✈️", Stay: "🏨", Transport: "🚕",
+      Fun: "🎉", Shopping: "🛍️", Bills: "🧾", Other: "📦"
+    };
+    const STORAGE_KEY = "friends_expense_group_code";
+
+    // ================= STATE =================
+    const state = { code: null, group: null, members: [], expenses: [] };
+    let unsubscribers = [];
+    let charts = {};
+    let memberSignature = "";
+
+    // ================= HELPERS =================
+    const $ = (sel) => document.querySelector(sel);
+
+    const money = (cents) =>
+      new Intl.NumberFormat(LOCALE, { style: "currency", currency: CURRENCY, maximumFractionDigits: 2 })
+        .format(cents / 100);
+
+    const toCents = (value) => Math.round(Number(value) * 100);
+
+    const esc = (str) => String(str).replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    const uid = () => Math.random().toString(36).slice(2, 10);
+
+    const todayStr = () => {
+      const d = new Date();
+      d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+      return d.toISOString().slice(0, 10);
+    };
+
+    const formatDate = (iso) =>
+      new Date(iso + "T00:00:00").toLocaleDateString(LOCALE, { day: "numeric", month: "short", year: "numeric" });
+
+    // Split total cents among n people; remainder paise go to the first few people so nothing is lost.
+    function splitCents(total, n) {
+      if (n <= 0) return [];
+      const base = Math.floor(total / n);
+      const remainder = total - base * n;
+      return Array.from({ length: n }, (_, i) => base + (i < remainder ? 1 : 0));
+    }
+
+    const memberById = (id) => state.members.find((m) => m.id === id);
+    const nameOf = (id) => (memberById(id)?.name) || "Former friend";
+    const colorOf = (id) => (memberById(id)?.color) || "#b2bec3";
+
+    function toast(message) {
+      const el = $("#toast");
+      el.textContent = message;
+      el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("show"), 2800);
+    }
+
+    function genCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    const groupRef = () => db.collection("groups").doc(state.code);
+
+    // ================= SCREEN CONTROL =================
+    function showSetup() {
+      $("#setupScreen").classList.remove("hidden");
+      $("#appScreen").classList.add("hidden");
+      $("#groupActions").classList.add("hidden");
+      $("#groupTitle").textContent = "Create or join a group to begin";
+    }
+
+    function showApp() {
+      $("#setupScreen").classList.add("hidden");
+      $("#appScreen").classList.remove("hidden");
+      $("#groupActions").classList.remove("hidden");
+    }
+
+    function cleanupListeners() {
+      unsubscribers.forEach((u) => u());
+      unsubscribers = [];
+    }
+
+    // ================= GROUP MANAGEMENT =================
+    async function createGroup(name) {
+      let code = genCode();
+      for (let i = 0; i < 5; i++) {
+        const snap = await db.collection("groups").doc(code).get();
+        if (!snap.exists) break;
+        code = genCode();
+      }
+      await db.collection("groups").doc(code).set({
+        name,
+        members: [],
+        createdAt: FieldValue.serverTimestamp()
+      });
+      openGroup(code);
+    }
+
+    async function joinGroup(code) {
+      const snap = await db.collection("groups").doc(code).get();
+      if (!snap.exists) return toast("No group found with that code");
+      openGroup(code);
+    }
+
+    function openGroup(code) {
+      cleanupListeners();
+      state.code = code;
+      state.group = null;
+      state.members = [];
+      state.expenses = [];
+      memberSignature = "";
+      localStorage.setItem(STORAGE_KEY, code);
+      $("#groupCode").textContent = code;
+      showApp();
+
+      unsubscribers.push(
+        groupRef().onSnapshot((snap) => {
+          if (!snap.exists) {
+            toast("This group no longer exists");
+            leaveGroup();
+            return;
+          }
+          state.group = snap.data();
+          state.members = state.group.members || [];
+          $("#groupTitle").textContent = state.group.name;
+          render();
+        }, (err) => { console.error(err); toast("Connection problem – check Firestore rules"); })
+      );
+
+      unsubscribers.push(
+        groupRef().collection("expenses").orderBy("date", "desc").onSnapshot((snap) => {
+          state.expenses = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          render();
+        }, (err) => { console.error(err); toast("Could not load expenses"); })
+      );
+    }
+
+    function leaveGroup() {
+      cleanupListeners();
+      state.code = null;
+      localStorage.removeItem(STORAGE_KEY);
+      showSetup();
+    }
+
+    // ================= MEMBERS =================
+    async function addMember(rawName) {
+      const name = rawName.trim();
+      if (!name) return;
+      if (state.members.some((m) => m.name.toLowerCase() === name.toLowerCase()))
+        return toast("That friend is already in the group");
+
+      const used = new Set(state.members.map((m) => m.color));
+      const color = COLORS.find((c) => !used.has(c)) || COLORS[state.members.length % COLORS.length];
+
+      // arrayUnion avoids overwriting friends added at the same moment by someone else
+      await groupRef().update({
+        members: FieldValue.arrayUnion({ id: uid(), name, color })
+      });
+    }
+
+    async function removeMember(id) {
+      const involved = state.expenses.filter(
+        (e) => e.paidBy === id || (e.participants || []).includes(id)
+      ).length;
+      if (involved > 0)
+        return toast(`${nameOf(id)} is part of ${involved} expense(s). Delete those first.`);
+      if (!confirm(`Remove ${nameOf(id)} from the group?`)) return;
+
+      await groupRef().update({ members: state.members.filter((m) => m.id !== id) });
+    }
+
+    // ================= EXPENSES =================
+    async function addExpense(e) {
+      e.preventDefault();
+      const title = $("#expTitle").value.trim();
+      const amountCents = toCents($("#expAmount").value);
+      const participants = [...document.querySelectorAll("#participants input:checked")].map((i) => i.value);
+
+      if (!Number.isFinite(amountCents) || amountCents <= 0) return toast("Enter a valid amount");
+      if (participants.length === 0) return toast("Pick at least one person to split with");
+
+      try {
+        await groupRef().collection("expenses").add({
+          title,
+          amountCents,
+          category: $("#expCategory").value,
+          paidBy: $("#expPaidBy").value,
+          participants,
+          date: $("#expDate").value || todayStr(),
+          createdAt: FieldValue.serverTimestamp()
+        });
+        $("#expTitle").value = "";
+        $("#expAmount").value = "";
+        toast("Expense saved ✅");
+      } catch (err) {
+        console.error(err);
+        toast("Could not save expense");
+      }
+    }
+
+    async function deleteExpense(id) {
+      if (!confirm("Delete this expense?")) return;
+      await groupRef().collection("expenses").doc(id).delete();
+      toast("Expense deleted");
+    }
+
+    // ================= CALCULATIONS =================
+    function computeBalances() {
+      const bal = {};
+      state.members.forEach((m) => (bal[m.id] = { paid: 0, owed: 0 }));
+
+      state.expenses.forEach((e) => {
+        if (bal[e.paidBy]) bal[e.paidBy].paid += e.amountCents;
+        const parts = (e.participants || []).filter((id) => bal[id]);
+        const shares = splitCents(e.amountCents, parts.length);
+        parts.forEach((id, i) => (bal[id].owed += shares[i]));
+      });
+      return bal;
+    }
+
+    // Greedy settlement: match biggest debtors with biggest creditors
+    function computeSettlements(bal) {
+      const creditors = [];
+      const debtors = [];
+      Object.entries(bal).forEach(([id, b]) => {
+        const net = b.paid - b.owed;
+        if (net > 0) creditors.push({ id, amt: net });
+        else if (net < 0) debtors.push({ id, amt: -net });
+      });
+      creditors.sort((a, b) => b.amt - a.amt);
+      debtors.sort((a, b) => b.amt - a.amt);
+
+      const result = [];
+      let i = 0, j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        const pay = Math.min(debtors[i].amt, creditors[j].amt);
+        result.push({ from: debtors[i].id, to: creditors[j].id, amt: pay });
+        debtors[i].amt -= pay;
+        creditors[j].amt -= pay;
+        if (debtors[i].amt === 0) i++;
+        if (creditors[j].amt === 0) j++;
+      }
+      return result;
+    }
+
+    // ================= RENDERING =================
+    function render() {
+      renderMembers();
+      renderMemberControls();
+      renderOverview();
+      renderBalances();
+      renderSettlements();
+      renderExpenses();
+      renderCharts();
+    }
+
+    function renderMembers() {
+      $("#memberCount").textContent = state.members.length;
+      $("#memberList").innerHTML = state.members.length
+        ? state.members.map((m) => `
+            <span class="chip" style="--c:${m.color}">
+              <i></i>${esc(m.name)}
+              <button data-remove="${m.id}" title="Remove ${esc(m.name)}">×</button>
+            </span>`).join("")
+        : `<div class="empty" style="width:100%">No friends yet. Add at least 2 to start splitting.</div>`;
+    }
+
+    // Rebuild the paid-by / participants controls only when the member list changes,
+    // so the user's in-progress selections aren't wiped by unrelated snapshots.
+    function renderMemberControls() {
+      const sig = state.members.map((m) => m.id + m.name).join("|");
+      if (sig === memberSignature) return;
+      memberSignature = sig;
+
+      const paidSel = $("#expPaidBy");
+      const prevPaid = paidSel.value;
+      paidSel.innerHTML = state.members.map((m) =>
+        `<option value="${m.id}">${esc(m.name)}</option>`).join("");
+      if (state.members.some((m) => m.id === prevPaid)) paidSel.value = prevPaid;
+
+      $("#participants").innerHTML = state.members.length
+        ? state.members.map((m) => `
+            <label style="border-left:4px solid ${m.color}">
+              <input type="checkbox" value="${m.id}" checked /> ${esc(m.name)}
+            </label>`).join("")
+        : `<span class="empty">Add friends first</span>`;
+    }
+
+    function renderOverview() {
+      const total = state.expenses.reduce((s, e) => s + e.amountCents, 0);
+      const perPerson = state.members.length ? total / state.members.length : 0;
+      $("#statTotal").textContent = money(total);
+      $("#statCount").textContent = state.expenses.length;
+      $("#statAvg").textContent = money(perPerson);
+    }
+
+    function renderBalances() {
+      if (!state.members.length) {
+        $("#balances").innerHTML = `<div class="empty">Add friends to see balances.</div>`;
+        return;
+      }
+      const bal = computeBalances();
+      $("#balances").innerHTML = state.members.map((m) => {
+        const b = bal[m.id];
+        const net = b.paid - b.owed;
+        const label = net > 0 ? "gets back" : net < 0 ? "owes" : "settled up";
+        const sign = net > 0 ? "+" : net < 0 ? "−" : "";
+        return `
+          <div class="bal-row">
+            <div class="avatar" style="background:${m.color}">${esc(m.name.charAt(0).toUpperCase())}</div>
+            <div class="bal-name">${esc(m.name)}
+              <small>Paid ${money(b.paid)} · Share ${money(b.owed)}</small>
+            </div>
+            <div class="net ${net >= 0 ? "pos" : "neg"}">${sign}${money(Math.abs(net))}
+              <small>${label}</small>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function renderSettlements() {
+      const list = computeSettlements(computeBalances());
+      if (!list.length) {
+        $("#settlements").innerHTML = state.expenses.length
+          ? `<div class="empty">All settled up 🎉</div>`
+          : `<div class="empty">No expenses yet, so nobody owes anyone.</div>`;
+        return;
+      }
+      $("#settlements").innerHTML = list.map((s) => `
+        <div class="settle">
+          <span style="color:${colorOf(s.from)}">● ${esc(nameOf(s.from))}</span>
+          <span class="arrow">→</span>
+          <span style="color:${colorOf(s.to)}">● ${esc(nameOf(s.to))}</span>
+          <span class="amt">${money(s.amt)}</span>
+        </div>`).join("");
+    }
+
+    function renderExpenses() {
+      if (!state.expenses.length) {
+        $("#expenseList").innerHTML = `<div class="empty">No expenses yet. Add your first one! 🚀</div>`;
+        return;
+      }
+      $("#expenseList").innerHTML = state.expenses.map((e) => {
+        const icon = CATEGORIES[e.category] || "📦";
+        const people = (e.participants || []).length;
+        return `
+          <div class="exp" style="border-left-color:${colorOf(e.paidBy)}">
+            <div class="exp-icon">${icon}</div>
+            <div class="exp-info">
+              <strong>${esc(e.title)}</strong>
+              <small>${esc(nameOf(e.paidBy))} paid · split ${people} way${people > 1 ? "s" : ""} · ${formatDate(e.date)}</small>
+            </div>
+            <div class="exp-amt">${money(e.amountCents)}</div>
+            <button class="del-btn" data-del="${e.id}" title="Delete">🗑️</button>
+          </div>`;
+      }).join("");
+    }
+
+    function setChart(key, config) {
+      if (charts[key]) charts[key].destroy();
+      charts[key] = new Chart(document.getElementById(`${key}Chart`), config);
+    }
+
+    function destroyCharts() {
+      Object.keys(charts).forEach((k) => { charts[k].destroy(); delete charts[k]; });
+    }
+
+    function renderCharts() {
+      const empty = $("#chartsEmpty");
+      const wrap = $("#chartsWrap");
+
+      if (!state.expenses.length) {
+        empty.classList.remove("hidden");
+        wrap.classList.add("hidden");
+        destroyCharts();
+        return;
+      }
+      empty.classList.add("hidden");
+      wrap.classList.remove("hidden");
+      if (typeof Chart === "undefined") return;
+
+      const rupees = (c) => c / 100;
+      const palette = (n) => Array.from({ length: n }, (_, i) => COLORS[i % COLORS.length]);
+
+      // 1) Category doughnut
+      const cats = {};
+      state.expenses.forEach((e) => (cats[e.category] = (cats[e.category] || 0) + e.amountCents));
+      const catKeys = Object.keys(cats);
+      setChart("cat", {
+        type: "doughnut",
+        data: {
+          labels: catKeys.map((c) => `${CATEGORIES[c] || ""} ${c}`),
+          datasets: [{ data: catKeys.map((c) => rupees(cats[c])), backgroundColor: palette(catKeys.length), borderWidth: 0 }]
+        },
+        options: { maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
+      });
+
+      // 2) Paid vs share per person
+      const bal = computeBalances();
+      setChart("person", {
+        type: "bar",
+        data: {
+          labels: state.members.map((m) => m.name),
+          datasets: [
+            { label: "Paid", data: state.members.map((m) => rupees(bal[m.id].paid)), backgroundColor: "#6c5ce7", borderRadius: 8 },
+            { label: "Share", data: state.members.map((m) => rupees(bal[m.id].owed)), backgroundColor: "#fd79a8", borderRadius: 8 }
+          ]
+        },
+        options: {
+          maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true } },
+          plugins: { legend: { position: "bottom" } }
+        }
+      });
+
+      // 3) Cumulative spending over time
+      const byDate = {};
+      state.expenses.forEach((e) => (byDate[e.date] = (byDate[e.date] || 0) + e.amountCents));
+      const dates = Object.keys(byDate).sort();
+      let running = 0;
+      const cumulative = dates.map((d) => (running += byDate[d], rupees(running)));
+      setChart("time", {
+        type: "line",
+        data: {
+          labels: dates.map(formatDate),
+          datasets: [{
+            label: "Cumulative spend",
+            data: cumulative,
+            borderColor: "#00b894",
+            backgroundColor: "rgba(0,184,148,0.18)",
+            fill: true,
+            tension: 0.35,
+            pointRadius: 4
+          }]
+        },
+        options: { maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+    }
+
+    // ================= EVENT WIRING =================
+    $("#createForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = $("#newGroupName").value.trim();
+      if (!name) return;
+      try { await createGroup(name); } catch (err) { console.error(err); toast("Could not create group"); }
+    });
+
+    $("#joinForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const code = $("#joinCode").value.trim().toUpperCase();
+      try { await joinGroup(code); } catch (err) { console.error(err); toast("Could not join group"); }
+    });
+
+    $("#addMemberForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = $("#memberName");
+      try {
+        await addMember(input.value);
+        input.value = "";
+        input.focus();
+      } catch (err) { console.error(err); toast("Could not add friend"); }
+    });
+
+    $("#memberList").addEventListener("click", (e) => {
+      const id = e.target.dataset.remove;
+      if (id) removeMember(id).catch((err) => { console.error(err); toast("Could not remove friend"); });
+    });
+
+    $("#expenseForm").addEventListener("submit", (e) => {
+      if (state.members.length < 2) {
+        e.preventDefault();
+        return toast("Add at least 2 friends before adding expenses");
+      }
+      addExpense(e);
+    });
+
+    $("#expenseList").addEventListener("click", (e) => {
+      const id = e.target.dataset.del;
+      if (id) deleteExpense(id).catch((err) => { console.error(err); toast("Could not delete"); });
+    });
+
+    $("#selectAll").addEventListener("click", () =>
+      document.querySelectorAll("#participants input").forEach((i) => (i.checked = true)));
+    $("#selectNone").addEventListener("click", () =>
+      document.querySelectorAll("#participants input").forEach((i) => (i.checked = false)));
+
+    $("#copyCodeBtn").addEventListener("click", () => {
+      const code = state.code;
+      if (!code) return;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(code)
+          .then(() => toast("Group code copied! Share it with friends 🎉"))
+          .catch(() => toast(`Your code: ${code}`));
+      } else {
+        toast(`Your code: ${code}`);
+      }
+    });
+
+    $("#switchBtn").addEventListener("click", () => {
+      if (confirm("Leave this group on this device? (Your data stays saved.)")) leaveGroup();
+    });
+
+    // ================= INIT =================
+    (function init() {
+      const select = $("#expCategory");
+      select.innerHTML = Object.entries(CATEGORIES)
+        .map(([name, icon]) => `<option value="${name}">${icon} ${name}</option>`).join("");
+      $("#expDate").value = todayStr();
+
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) openGroup(saved);
+      else showSetup();
+    })();
+  </script>
+</body>
+</html>
