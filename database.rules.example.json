@@ -1,0 +1,8 @@
+{
+  "rules": {
+    "expenseTracker": {
+      ".read": "auth != null && root.child('groupMembers').child('YOUR_GROUP_ID').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('groupMembers').child('YOUR_GROUP_ID').child(auth.uid).val() === true"
+    }
+  }
+}

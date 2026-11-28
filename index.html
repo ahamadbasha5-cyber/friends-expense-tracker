@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#6c5ce7" />
+  <title>CircleSplit — Friends Expense Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" aria-label="CircleSplit home">
+        <span class="brand-mark">◒</span><span>circle<span class="brand-accent">split</span></span>
+      </a>
+      <div class="group-switcher">
+        <span class="group-icon">✦</span>
+        <span><small>YOUR GROUP</small><strong id="groupLabel">Weekend Crew</strong></span>
+        <span class="chevron">⌄</span>
+      </div>
+      <nav class="nav-menu" aria-label="Main navigation">
+        <button class="nav-link active" data-view="dashboard"><span>▦</span> Overview</button>
+        <button class="nav-link" data-view="friends"><span>♧</span> Friends</button>
+        <button class="nav-link" data-view="expenses"><span>↗</span> Expenses</button>
+        <button class="nav-link" data-view="analytics"><span>▥</span> Analytics</button>
+        <button class="nav-link" data-view="settlements"><span>⇄</span> Settlements</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sync-card">
+          <span class="sync-dot" id="syncDot"></span>
+          <div><strong id="syncText">Connecting…</strong><small>Firebase database</small></div>
+        </div>
+        <div class="profile-mini"><div class="profile-avatar">CS</div><div><strong>CircleSplit</strong><small>Shared expenses</small></div></div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobileMenu" aria-label="Toggle menu">☰</button>
+        <div><p class="eyebrow" id="todayLabel">YOUR GROUP, IN SYNC</p><h1 id="pageTitle">Good times, split fairly.</h1></div>
+        <div class="top-actions">
+          <span class="live-pill"><i></i> Live workspace</span>
+          <button class="primary-btn" id="quickAddBtn">＋ Add expense</button>
+        </div>
+      </header>
+
+      <section class="view active" id="view-dashboard">
+        <div class="welcome-banner">
+          <div><span class="banner-kicker">✦ THE GROUP WALLET</span><h2>Little moments.<br><em>Shared memories.</em></h2><p>Keep your group spending happy, simple and transparent.</p></div>
+          <div class="banner-art" aria-hidden="true"><span class="orbit orbit-one"></span><span class="orbit orbit-two"></span><span class="coin coin-one">₹</span><span class="coin coin-two">✦</span><span class="coin coin-three">↗</span><span class="banner-spark">✳</span></div>
+        </div>
+        <div class="stats-grid">
+          <article class="stat-card stat-purple"><div class="stat-top"><span>Total group spend</span><span class="stat-icon">₹</span></div><strong id="totalSpend">₹0</strong><small>Across all recorded expenses</small></article>
+          <article class="stat-card stat-peach"><div class="stat-top"><span>Transactions</span><span class="stat-icon">↗</span></div><strong id="totalTransactions">0</strong><small>Shared group expenses</small></article>
+          <article class="stat-card stat-mint"><div class="stat-top"><span>Friends</span><span class="stat-icon">♧</span></div><strong id="totalFriends">0</strong><small>In your circle</small></article>
+          <article class="stat-card stat-blue"><div class="stat-top"><span>Unsettled balance</span><span class="stat-icon">⇄</span></div><strong id="unsettledTotal">₹0</strong><small>Net amount still to settle</small></article>
+        </div>
+        <div class="content-grid">
+          <article class="panel chart-panel"><div class="panel-heading"><div><span class="section-kicker">SPENDING SNAPSHOT</span><h3>Where the money goes</h3></div><select id="dashboardPeriod" class="select-control"><option value="week">This week</option><option value="month" selected>This month</option><option value="all">All time</option></select></div><div class="chart-wrap"><canvas id="categoryChart"></canvas></div></article>
+          <article class="panel friends-panel"><div class="panel-heading"><div><span class="section-kicker">YOUR PEOPLE</span><h3>Friends in this circle</h3></div><button class="text-btn" data-go="friends">See all →</button></div><div id="dashboardFriends" class="mini-friends"></div><button class="soft-btn full-btn" data-go="friends">＋ Manage friends</button></article>
+        </div>
+        <article class="panel"><div class="panel-heading"><div><span class="section-kicker">LATEST ACTIVITY</span><h3>Recent expenses</h3></div><button class="text-btn" data-go="expenses">View all →</button></div><div id="recentExpenses" class="expense-list"></div></article>
+      </section>
+
+      <section class="view" id="view-friends">
+        <div class="section-intro"><div><span class="section-kicker">THE CREW</span><h2>Good friends, clear balances.</h2><p>Add everyone who shares this group’s adventures.</p></div><button class="primary-btn" id="addFriendBtn">＋ Add friend</button></div>
+        <div id="friendsGrid" class="friends-grid"></div>
+      </section>
+
+      <section class="view" id="view-expenses">
+        <div class="section-intro"><div><span class="section-kicker">THE LEDGER</span><h2>Every little expense.</h2><p>All the group spending, together in one place.</p></div><button class="primary-btn" id="addExpenseBtn">＋ Add expense</button></div>
+        <div class="filter-bar"><input id="expenseSearch" class="search-input" placeholder="⌕  Search expenses..." /><select id="friendFilter" class="select-control"><option value="">All friends</option></select><select id="categoryFilter" class="select-control"><option value="">All categories</option><option>Food</option><option>Travel</option><option>Shopping</option><option>Accommodation</option><option>Entertainment</option><option>Bills</option><option>Others</option></select><button class="soft-btn" id="exportCsvBtn">↓ Export CSV</button></div>
+        <div class="panel table-panel"><div id="expenseHistory" class="expense-list"></div></div>
+      </section>
+
+      <section class="view" id="view-analytics">
+        <div class="section-intro"><div><span class="section-kicker">THE BIG PICTURE</span><h2>Spending, at a glance.</h2><p>Explore how your group spends over time.</p></div><div class="period-tabs" id="periodTabs"><button data-period="day">Day</button><button class="selected" data-period="week">Week</button><button data-period="month">Month</button></div></div>
+        <div class="analytics-grid"><article class="panel wide-chart"><div class="panel-heading"><div><span class="section-kicker">EXPENSE TREND</span><h3 id="trendTitle">Daily spend this week</h3></div><span class="chart-legend"><i></i> Group spend</span></div><div class="chart-wrap tall"><canvas id="trendChart"></canvas></div></article><article class="panel"><div class="panel-heading"><div><span class="section-kicker">BY FRIEND</span><h3>Who paid what</h3></div></div><div class="chart-wrap"><canvas id="friendChart"></canvas></div></article><article class="panel"><div class="panel-heading"><div><span class="section-kicker">BY CATEGORY</span><h3>Spending mix</h3></div></div><div class="chart-wrap"><canvas id="analyticsCategoryChart"></canvas></div></article></div>
+      </section>
+
+      <section class="view" id="view-settlements">
+        <div class="section-intro"><div><span class="section-kicker">SQUARE UP</span><h2>Let’s make it even.</h2><p>A simple plan to settle up with the fewest payments.</p></div></div>
+        <div class="settlement-summary"><div><span>Outstanding group balance</span><strong id="settlementOutstanding">₹0</strong></div><span class="settlement-emoji">🤝</span></div>
+        <div class="settlement-columns"><article class="panel"><div class="panel-heading"><div><span class="section-kicker">YOUR BALANCES</span><h3>Who’s up, who’s down</h3></div></div><div id="balanceList"></div></article><article class="panel"><div class="panel-heading"><div><span class="section-kicker">SUGGESTED PAYMENTS</span><h3>Settle in fewer steps</h3></div></div><div id="settlementList"></div></article></div>
+        <p class="muted-note">Balances are calculated from recorded contributions minus each person’s share. Suggested payments are calculated automatically and are not payment transfers.</p>
+      </section>
+      <footer class="footer">Made for good friends and fair splits <span>✦</span></footer>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-heading"><div><span class="section-kicker">CIRCLESPACE</span><h2 id="modalTitle">Add expense</h2></div><button class="icon-btn" id="closeModal" aria-label="Close">×</button></div><form id="expenseForm">
+      <input type="hidden" id="expenseId">
+      <label>What was it for?<input id="expenseDescription" required maxlength="80" placeholder="e.g. Dinner at the beach shack"></label>
+      <div class="form-row"><label>Amount (₹)<input id="expenseAmount" type="number" min="0.01" step="0.01" required placeholder="1200"></label><label>Date<input id="expenseDate" type="date" required></label></div>
+      <div class="form-row"><label>Paid by<select id="paidBy" required></select></label><label>Category<select id="expenseCategory"><option>Food</option><option>Travel</option><option>Shopping</option><option>Accommodation</option><option>Entertainment</option><option>Bills</option><option>Others</option></select></label></div>
+      <label>How should we split it?<select id="splitType"><option value="equal">Equally among everyone</option><option value="selected">Selected friends equally</option><option value="custom">Custom amount per friend</option></select></label>
+      <div id="participantsArea" class="participants-area"></div>
+      <div class="form-actions"><button type="button" class="soft-btn" id="cancelModal">Cancel</button><button type="submit" class="primary-btn" id="saveExpenseBtn">Save expense</button></div>
+    </form></div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <div class="loading-overlay" id="loadingOverlay"><div class="loader"></div><span>Getting your circle ready…</span></div>
+
+  <!-- Firebase Compat SDK (not modular) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
