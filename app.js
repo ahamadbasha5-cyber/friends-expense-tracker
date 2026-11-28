@@ -478,43 +478,6 @@ $("#tabs").addEventListener("click", (e) => {
   renderAll();
 });
 
-// ---------- Clear all data ----------
-// Firestore batches hold at most 500 writes, so delete in chunks of 450
-async function deleteCollection(ref) {
-  const docs = (await ref.get()).docs;
-  for (let i = 0; i < docs.length; i += 450) {
-    const batch = db.batch();
-    docs.slice(i, i + 450).forEach(d => batch.delete(d.ref));
-    await batch.commit();
-  }
-  return docs.length;
-}
-
-$("#clearAll").addEventListener("click", async () => {
-  const typed = prompt("This permanently deletes every friend and expense.\nType DELETE to confirm:");
-  if (typed === null) return;
-  if (typed.trim() !== "DELETE") {
-    setStatus("Clear cancelled. Nothing was deleted.", "err");
-    return;
-  }
-
-  const btn = $("#clearAll");
-  btn.disabled = true;
-  try {
-    const [friendCount, expenseCount] = await Promise.all([
-      deleteCollection(membersRef),
-      deleteCollection(expensesRef)
-    ]);
-    selected = new Set();
-    setStatus(`Cleared ${friendCount} friend${friendCount === 1 ? "" : "s"} and ${expenseCount} expense${expenseCount === 1 ? "" : "s"}.`, "ok");
-  } catch (err) {
-    console.error(err);
-    setStatus("Couldn't clear data: " + err.message, "err");
-  } finally {
-    btn.disabled = false;
-  }
-});
-
 // ---------- Init ----------
 $("#date").value = keyOf(new Date());
 listen();
